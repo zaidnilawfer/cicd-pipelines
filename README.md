@@ -1,0 +1,72 @@
+# CI/CD Pipelines
+
+![node-api](https://github.com/zaidnilawfer/cicd-pipelines/actions/workflows/node-api.yml/badge.svg)
+![Lint](https://github.com/zaidnilawfer/cicd-pipelines/actions/workflows/lint.yml/badge.svg)
+![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-reusable%20workflows-2088FF)
+
+A library of **reusable GitHub Actions workflows** for building, testing,
+scanning and shipping containerised services, plus example services that
+consume them. The aim is the "golden pipeline" pattern: an application repo
+calls a few shared workflows instead of copy-pasting YAML.
+
+## Reusable workflows
+
+| Workflow | What it does |
+| --- | --- |
+| [`reusable-node-ci.yml`](.github/workflows/reusable-node-ci.yml) | Installs dependencies (lockfile-aware), runs lint if configured, runs tests |
+| [`reusable-docker-build.yml`](.github/workflows/reusable-docker-build.yml) | Builds with Buildx and the GHA cache, scans with **Trivy** before pushing, tags by SHA/branch/`latest`, pushes to GHCR |
+
+## Pipeline flow
+
+```mermaid
+flowchart LR
+    A[push / PR] --> B[Node CI<br/>install · lint · test]
+    B --> C[Docker build<br/>Buildx + cache]
+    C --> D{Trivy scan<br/>CRITICAL?}
+    D -- found --> X[fail build]
+    D -- clean --> E{main branch?}
+    E -- yes --> F[push to GHCR<br/>sha · main · latest]
+    E -- no --> G[stop: PR checks only]
+```
+
+## Using a workflow from another repo
+
+```yaml
+jobs:
+  ci:
+    uses: zaidnilawfer/cicd-pipelines/.github/workflows/reusable-node-ci.yml@main
+    with:
+      working-directory: .
+
+  image:
+    needs: ci
+    uses: zaidnilawfer/cicd-pipelines/.github/workflows/reusable-docker-build.yml@main
+    permissions:
+      contents: read
+      packages: write
+    with:
+      context: .
+      image-name: ${{ github.repository }}
+      push: ${{ github.ref == 'refs/heads/main' }}
+```
+
+## Examples
+
+- [`examples/node-api`](examples/node-api): a zero-dependency Node.js service
+  with tests, graceful shutdown and a hardened image. Its pipeline is
+  [`node-api.yml`](.github/workflows/node-api.yml).
+
+## Practices applied
+
+- **Scan before push.** The image is built and loaded locally, scanned, and
+  only pushed if it's clean, so vulnerable images never reach the registry.
+- **Fix, don't suppress.** When Trivy flagged critical CVEs in npm bundled
+  with the base image, the runtime image was slimmed instead of the findings
+  being ignored ([commit history](https://github.com/zaidnilawfer/cicd-pipelines/commits/main)).
+- **Least-privilege tokens.** `contents: read` by default, and
+  `packages: write` only on the job that pushes.
+- **Path filters + concurrency.** Pipelines only run when relevant files
+  change, and superseded runs are cancelled.
+- **actionlint** checks every workflow file.
+
+See the [roadmap](ROADMAP.md) for upcoming pipelines.
