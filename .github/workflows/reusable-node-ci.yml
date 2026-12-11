@@ -1,0 +1,44 @@
+name: Reusable - Node.js CI
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Path to the Node.js project
+        type: string
+        default: .
+      node-version:
+        description: Node.js version to test with
+        type: string
+        default: "20"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Install & test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Lint (if configured)
+        run: npm run lint --if-present
+
+      - name: Test
+        run: npm test
