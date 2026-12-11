@@ -1,0 +1,38 @@
+name: node-api
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - examples/node-api/**
+      - .github/workflows/node-api.yml
+      - .github/workflows/reusable-*.yml
+  pull_request:
+    paths:
+      - examples/node-api/**
+      - .github/workflows/reusable-*.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: node-api-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: ./.github/workflows/reusable-node-ci.yml
+    with:
+      working-directory: examples/node-api
+
+  image:
+    needs: ci
+    uses: ./.github/workflows/reusable-docker-build.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      context: examples/node-api
+      image-name: ${{ github.repository_owner }}/node-api
+      push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
