@@ -1,0 +1,29 @@
+name: log-analyzer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - examples/log-analyzer/**
+      - .github/workflows/log-analyzer.yml
+      - .github/workflows/reusable-python-ci.yml
+  pull_request:
+    paths:
+      - examples/log-analyzer/**
+      - .github/workflows/reusable-python-ci.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: log-analyzer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: ./.github/workflows/reusable-python-ci.yml
+    with:
+      working-directory: examples/log-analyzer
+      python-versions: '["3.10", "3.12", "3.13"]'
+      coverage-threshold: 90

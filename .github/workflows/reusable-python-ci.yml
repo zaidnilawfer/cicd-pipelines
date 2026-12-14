@@ -1,0 +1,94 @@
+name: Reusable - Python CI
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Path to the Python project (must contain pyproject.toml)
+        type: string
+        default: .
+      python-versions:
+        description: JSON list of Python versions to test, e.g. '["3.11", "3.12"]'
+        type: string
+        default: '["3.12"]'
+      install-extras:
+        description: Optional extras to install with the project, e.g. dev
+        type: string
+        default: dev
+      coverage-threshold:
+        description: Minimum total coverage percentage; the job fails below it
+        type: number
+        default: 80
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ruff
+        run: pip install ruff
+
+      - name: Lint
+        run: ruff check --output-format=github .
+
+      - name: Format check
+        run: ruff format --check .
+
+  test:
+    name: Test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ${{ fromJSON(inputs.python-versions) }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: ${{ inputs.working-directory }}/pyproject.toml
+
+      - name: Install
+        env:
+          EXTRAS: ${{ inputs.install-extras }}
+        run: |
+          python -m pip install --upgrade pip
+          if [ -n "$EXTRAS" ]; then
+            pip install -e ".[${EXTRAS}]"
+          else
+            pip install -e .
+          fi
+
+      - name: Test with coverage
+        env:
+          COVERAGE_THRESHOLD: ${{ inputs.coverage-threshold }}
+        run: |
+          pytest --cov --cov-report=term-missing --cov-report=xml \
+            --cov-fail-under="${COVERAGE_THRESHOLD}" --junitxml=test-results.xml
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-reports-${{ matrix.python-version }}
+          path: |
+            ${{ inputs.working-directory }}/coverage.xml
+            ${{ inputs.working-directory }}/test-results.xml
+          if-no-files-found: ignore
