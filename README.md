@@ -1,6 +1,7 @@
 # CI/CD Pipelines
 
 ![node-api](https://github.com/zaidnilawfer/cicd-pipelines/actions/workflows/node-api.yml/badge.svg)
+![log-analyzer](https://github.com/zaidnilawfer/cicd-pipelines/actions/workflows/log-analyzer.yml/badge.svg)
 ![Lint](https://github.com/zaidnilawfer/cicd-pipelines/actions/workflows/lint.yml/badge.svg)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-reusable%20workflows-2088FF)
 
@@ -14,6 +15,7 @@ calls a few shared workflows instead of copy-pasting YAML.
 | Workflow | What it does |
 | --- | --- |
 | [`reusable-node-ci.yml`](.github/workflows/reusable-node-ci.yml) | Installs dependencies (lockfile-aware), runs lint if configured, runs tests |
+| [`reusable-python-ci.yml`](.github/workflows/reusable-python-ci.yml) | Ruff lint and format check, pytest across a Python version matrix, coverage gate, JUnit and coverage artifacts |
 | [`reusable-docker-build.yml`](.github/workflows/reusable-docker-build.yml) | Builds with Buildx and the GHA cache, scans with **Trivy** before pushing, tags by SHA/branch/`latest`, pushes to GHCR |
 
 ## Pipeline flow
@@ -55,6 +57,10 @@ jobs:
 - [`examples/node-api`](examples/node-api): a zero-dependency Node.js service
   with tests, graceful shutdown and a hardened image. Its pipeline is
   [`node-api.yml`](.github/workflows/node-api.yml).
+- [`examples/log-analyzer`](examples/log-analyzer): a Python CLI that
+  summarises nginx access logs and can fail a pipeline when the 5xx rate is
+  too high. It's tested on Python 3.10, 3.12 and 3.13 with a 90% coverage
+  floor via [`log-analyzer.yml`](.github/workflows/log-analyzer.yml).
 
 ## Practices applied
 
