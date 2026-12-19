@@ -1,0 +1,90 @@
+name: Reusable - Maven CI
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Directory containing pom.xml
+        type: string
+        default: .
+      java-version:
+        description: JDK version
+        type: string
+        default: "17"
+      distribution:
+        description: JDK distribution for actions/setup-java
+        type: string
+        default: temurin
+      maven-args:
+        description: Extra arguments passed to mvn verify
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build, test & coverage (JDK ${{ inputs.java-version }})
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: ${{ inputs.distribution }}
+          java-version: ${{ inputs.java-version }}
+          cache: maven
+          cache-dependency-path: ${{ inputs.working-directory }}/pom.xml
+
+      # verify runs tests and any coverage rules bound to the verify phase
+      # (e.g. jacoco:check), so a coverage drop fails here.
+      - name: mvn verify
+        env:
+          MAVEN_ARGS: ${{ inputs.maven-args }}
+        run: |
+          # shellcheck disable=SC2086  # MAVEN_ARGS is intentionally word-split
+          mvn -B -ntp verify $MAVEN_ARGS
+
+      - name: Test and coverage summary
+        if: always()
+        run: |
+          {
+            echo "### Test results"
+            if ls target/surefire-reports/TEST-*.xml >/dev/null 2>&1; then
+              python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          t = f = e = s = 0
+          for path in glob.glob("target/surefire-reports/TEST-*.xml"):
+              r = ET.parse(path).getroot()
+              t += int(r.get("tests", 0)); f += int(r.get("failures", 0))
+              e += int(r.get("errors", 0)); s += int(r.get("skipped", 0))
+          print(f"| Tests | Failures | Errors | Skipped |\n|---|---|---|---|\n| {t} | {f} | {e} | {s} |")
+          PY
+            else
+              echo "No surefire reports found."
+            fi
+            echo
+            echo "### Coverage (JaCoCo)"
+            if [ -f target/site/jacoco/jacoco.csv ]; then
+              awk -F, 'NR > 1 { missed += $8; covered += $9 }
+                END { total = missed + covered
+                      if (total > 0) printf "Line coverage: **%.1f%%** (%d/%d lines)\n", covered * 100 / total, covered, total }' \
+                target/site/jacoco/jacoco.csv
+            else
+              echo "No JaCoCo report found."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maven-reports-jdk${{ inputs.java-version }}
+          path: |
+            ${{ inputs.working-directory }}/target/surefire-reports/
+            ${{ inputs.working-directory }}/target/site/jacoco/
+          if-no-files-found: ignore

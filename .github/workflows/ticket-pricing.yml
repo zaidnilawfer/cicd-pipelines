@@ -1,0 +1,28 @@
+name: ticket-pricing
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - examples/ticket-pricing/**
+      - .github/workflows/ticket-pricing.yml
+      - .github/workflows/reusable-maven-ci.yml
+  pull_request:
+    paths:
+      - examples/ticket-pricing/**
+      - .github/workflows/reusable-maven-ci.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ticket-pricing-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: ./.github/workflows/reusable-maven-ci.yml
+    with:
+      working-directory: examples/ticket-pricing
+      java-version: "17"
