@@ -13,7 +13,7 @@
 - [ ] CodeQL analysis workflow
 - [ ] Dependency review on pull requests
 - [ ] SBOM generation (Syft) and image signing (Cosign keyless)
-- [ ] Gitleaks secret scanning
+- [x] Gitleaks secret scanning
 
 ## Release engineering
 - [ ] Semantic versioning with release-please and automated changelog

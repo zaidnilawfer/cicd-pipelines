@@ -3,6 +3,7 @@
 ![node-api](https://github.com/zaidnilawfer/cicd-pipelines/actions/workflows/node-api.yml/badge.svg)
 ![log-analyzer](https://github.com/zaidnilawfer/cicd-pipelines/actions/workflows/log-analyzer.yml/badge.svg)
 ![ticket-pricing](https://github.com/zaidnilawfer/cicd-pipelines/actions/workflows/ticket-pricing.yml/badge.svg)
+![Secret scan](https://github.com/zaidnilawfer/cicd-pipelines/actions/workflows/secret-scan.yml/badge.svg)
 ![Lint](https://github.com/zaidnilawfer/cicd-pipelines/actions/workflows/lint.yml/badge.svg)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-reusable%20workflows-2088FF)
 
@@ -17,6 +18,7 @@ calls a few shared workflows instead of copy-pasting YAML.
 | --- | --- |
 | [`reusable-node-ci.yml`](.github/workflows/reusable-node-ci.yml) | Installs dependencies (lockfile-aware), runs lint if configured, runs tests |
 | [`reusable-maven-ci.yml`](.github/workflows/reusable-maven-ci.yml) | `mvn verify` with dependency caching, so JaCoCo coverage rules gate the build. Test counts and line coverage go to the job summary, and reports are uploaded as artifacts. |
+| [`reusable-secret-scan.yml`](.github/workflows/reusable-secret-scan.yml) | Gitleaks over the **full git history** (or just the working tree), with redacted logs and a SARIF report. A self-test proves it still detects secrets. |
 | [`reusable-python-ci.yml`](.github/workflows/reusable-python-ci.yml) | Ruff lint and format check, pytest across a Python version matrix, coverage gate, JUnit and coverage artifacts |
 | [`reusable-docker-build.yml`](.github/workflows/reusable-docker-build.yml) | Builds with Buildx and the GHA cache, scans with **Trivy** before pushing, tags by SHA/branch/`latest`, pushes to GHCR |
 
@@ -79,6 +81,10 @@ jobs:
   `packages: write` only on the job that pushes.
 - **Path filters + concurrency.** Pipelines only run when relevant files
   change, and superseded runs are cancelled.
+- **Secrets are scanned across history.** Deleting a leaked key in a later commit
+  doesn't remove it from git, so Gitleaks scans every commit. A self-test job plants a
+  random fake token in a temp directory (never committed) and fails if it isn't
+  caught, so a misconfigured scanner can't quietly pass.
 - **actionlint** checks every workflow file.
 
 See the [roadmap](ROADMAP.md) for upcoming pipelines.
