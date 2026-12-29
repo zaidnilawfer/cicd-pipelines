@@ -1,0 +1,29 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly, so new CodeQL queries catch issues in code that hasn't changed.
+    - cron: "27 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    uses: ./.github/workflows/reusable-codeql.yml
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    with:
+      languages: >-
+        [
+          {"language": "javascript-typescript", "build-mode": "none"},
+          {"language": "python", "build-mode": "none"},
+          {"language": "java-kotlin", "build-mode": "none"},
+          {"language": "actions", "build-mode": "none"}
+        ]

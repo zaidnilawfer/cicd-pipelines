@@ -1,0 +1,45 @@
+name: Reusable - CodeQL analysis
+
+on:
+  workflow_call:
+    inputs:
+      languages:
+        description: >-
+          JSON list of {"language", "build-mode"} objects, e.g.
+          '[{"language":"python","build-mode":"none"}]'
+        type: string
+        required: true
+      queries:
+        description: CodeQL query suite (security-extended adds more security queries than the default)
+        type: string
+        default: security-extended
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write  # upload results to the Security tab
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.languages) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # build-mode "none" analyses source without compiling it, which works
+      # for interpreted languages and, since 2024, for Java as well.
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: ${{ inputs.queries }}
+
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:${{ matrix.language }}
