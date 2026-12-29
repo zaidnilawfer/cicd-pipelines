@@ -10,7 +10,7 @@
 - [ ] Deploy to AWS ECS via OIDC role (no static keys)
 
 ## Security
-- [ ] CodeQL analysis workflow
+- [x] CodeQL analysis workflow
 - [ ] Dependency review on pull requests
 - [ ] SBOM generation (Syft) and image signing (Cosign keyless)
 - [x] Gitleaks secret scanning
